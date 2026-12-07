@@ -1,0 +1,831 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>回收／進貨 小工具</title>
+<style>
+:root {
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  --bg: #fff9f2; --card: #ffffff; --ink: #2b2420; --muted: #7a6a5e; --line: #f0e0cf;
+  --accent: #e8600a; --accent-ink: #ffffff; --bubble: #ffe9d2; --warn: #c62828;
+  color-scheme: light;
+}
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+  font-size: 16px; line-height: 1.5;
+}
+main { max-width: 520px; margin: 0 auto; padding: 0 16px 48px; }
+nav {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+  display: flex; gap: 6px; padding: 10px 0; background: var(--bg);
+}
+nav button {
+  flex: 1; min-height: 42px; border-radius: 10px; border: 1px solid var(--line);
+  background: var(--card); color: var(--muted); font: inherit; font-weight: 600; cursor: pointer;
+}
+nav button[aria-current="page"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 14px; box-shadow: 0 1px 4px rgba(200,100,20,.08); overflow: hidden; }
+h2 { font-size: 15px; margin: 0 0 10px; color: var(--muted); font-weight: 600; }
+label { display: block; font-size: 14px; color: var(--muted); margin: 12px 0 4px; }
+label.first { margin-top: 0; }
+input, select, textarea {
+  width: 100%; font: inherit; color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; min-height: 44px;
+}
+input[type="date"], input[type="time"] {
+  -webkit-appearance: none; appearance: none; display: block;
+  min-width: 0; max-width: 100%; height: 44px; line-height: 1.2;
+}
+input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-date-and-time-value { text-align: left; }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 1px;
+}
+.row { display: flex; gap: 10px; flex-wrap: nowrap; }
+.row > div { flex: 1 1 0; min-width: 0; }
+.hint { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
+.preview {
+  background: var(--bubble); border-radius: 14px; padding: 14px 16px;
+  white-space: pre-wrap; word-break: break-word; line-height: 1.6;
+}
+.btns { display: flex; gap: 10px; margin-top: 12px; }
+button.act {
+  font: inherit; min-height: 46px; border-radius: 10px; border: 1px solid var(--line);
+  background: var(--card); color: var(--ink); padding: 0 16px; cursor: pointer; flex: 1;
+}
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+button:disabled { opacity: .45; cursor: default; }
+.status { min-height: 22px; font-size: 14px; color: var(--accent); margin-top: 8px; }
+.status.warn { color: var(--warn); }
+.item { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; }
+.item .n { flex: 1; min-width: 0; }
+.item .u { flex: none; width: 92px; }
+.item .cu { flex: none; width: 92px; }
+.icon {
+  flex: none; width: 44px; height: 44px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--card); color: var(--ink); font: inherit; cursor: pointer;
+}
+.icon:disabled { opacity: .3; }
+.trip { border-top: 2px solid var(--line); padding-top: 12px; margin-top: 12px; }
+.trip:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
+.tripHead { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.tripHead b { flex: none; min-width: 58px; }
+.tripHead select { flex: 1; min-width: 0; }
+.trip .icon { width: 40px; }
+.item .t { flex: none; width: 108px; padding-left: 8px; padding-right: 4px; }
+.item .w { flex: none; width: 78px; padding-left: 8px; padding-right: 4px; }
+span.w, span.xs { display: block; min-height: 1px; }
+span.xs { flex: none; width: 40px; }
+.tripImg { width: 100%; display: block; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.tripHead input { flex: 1; min-width: 0; }
+.supRow { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.supRow .plate { flex: 1; min-width: 0; }
+.phoneTxt { flex: none; font-size: 14px; color: var(--muted); }
+.supCard { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
+.supCard:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
+.supCard .tripHead { margin-bottom: 6px; }
+.person { display: flex; gap: 6px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.person:last-child { border-bottom: 0; }
+.person .name { flex: 1; font-size: 17px; }
+.person .tag { font-size: 12px; background: var(--accent); color: var(--accent-ink); border-radius: 999px; padding: 1px 8px; margin-left: 8px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <nav id="nav" aria-label="功能切換"></nav>
+  <div id="root"></div>
+</main>
+
+<script>
+(function () {
+  /* ============ 共用：狀態與工具 ============ */
+  var KEY = "ops-tool-v2";
+  var WEEK = ["星期日","星期一","星期二","星期三","星期四","星期五","星期六"];
+  var UNITS = ["台","板"];
+  var DEFAULTS = {
+    people: ["世昌","憶擇","勇德","哲維","晴益","勝忠"],  // 順序 = 輪替順位
+    last: "",                                          // 上次休假出勤人員
+    support: [],                                       // 支援人員：{name, plate, phone}
+    recycle: { time: "18:00", store: "", count: 1 },
+    receive: { place: "", startTime: "", arrive: "", note: "", trips: [{ who: "", items: [{ n: 10, type: "板", wh: "外倉" }] }] }
+  };
+  var state = load();
+  var session = { tab: "recycle", date: todayStr(), rdate: todayStr(), whos: [], prev: null };
+
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function findSupport(name) {
+    if (!name) return null;
+    for (var i = 0; i < state.support.length; i++) if (state.support[i].name === name) return state.support[i];
+    return null;
+  }
+  function load() {
+    var raw = null;
+    try { raw = localStorage.getItem(KEY); } catch (e) {}
+    return parse(raw);
+  }
+  function parse(raw) {
+    var s = clone(DEFAULTS);
+    try {
+      if (raw) {
+        var p = JSON.parse(raw);
+        if (p && Array.isArray(p.people)) s.people = p.people;
+        if (p && typeof p.last === "string") s.last = p.last;
+        if (p && Array.isArray(p.support)) {
+          s.support = p.support.filter(function (m) { return m && typeof m.name === "string" && m.name; }).map(function (m) {
+            return { name: m.name, plate: typeof m.plate === "string" ? m.plate : "", phone: typeof m.phone === "string" ? m.phone : "" };
+          });
+        }
+        if (p && p.recycle) {
+          s.recycle.time = typeof p.recycle.time === "string" ? p.recycle.time : s.recycle.time;
+          s.recycle.store = typeof p.recycle.store === "string" ? p.recycle.store : "";
+          if (Number(p.recycle.count) > 0) s.recycle.count = Number(p.recycle.count);
+        }
+        if (p && p.receive) {
+          if (typeof p.receive.place === "string") s.receive.place = p.receive.place;
+          ["startTime", "arrive", "note"].forEach(function (k) {
+            if (typeof p.receive[k] === "string") s.receive[k] = p.receive[k];
+          });
+          if (Array.isArray(p.receive.trips)) {
+            s.receive.trips = p.receive.trips.map(function (t) {
+              var items = Array.isArray(t.items) ? t.items.map(function (i) {
+                return { n: i.n, type: i.type || "板", wh: i.wh === "統倉" ? "統倉" : "外倉" };
+              }) : [];
+              return { who: typeof t.who === "string" ? t.who : "", plate: typeof t.plate === "string" ? t.plate : "", items: items };
+            });
+          }
+        }
+      }
+    } catch (e) {}
+    return s;
+  }
+  var cloud = { doc: null, timer: null, status: "雲端備份：檢查中" };
+  function save() {
+    var json = JSON.stringify(state);
+    try { localStorage.setItem(KEY, json); } catch (e) {}
+    if (cloud.doc) {
+      clearTimeout(cloud.timer);
+      cloud.timer = setTimeout(function () {
+        cloud.doc.set({ json: json, savedAt: new Date().toISOString() }).catch(function () {});
+      }, 600);
+    }
+  }
+  /* 雲端備份：換手機、清快取也不會掉資料（只存這個人自己的，別人看不到） */
+  function initCloud() {
+    if (!window.claude || typeof window.claude.use !== "function") { cloud.status = "雲端備份：此環境不支援"; return; }
+    Promise.all([window.claude.use("db"), window.claude.use("user")]).then(function (r) {
+      var db = r[0], user = r[1];
+      if (!db || !user || typeof user.id !== "function") { cloud.status = "雲端備份：未啟用（可能沒有登入 claude.ai）"; return; }
+      return user.id().then(function (id) {
+        if (!id) { cloud.status = "雲端備份：未啟用（沒有取得帳號）"; return; }
+        var doc = db.collection("data/users/" + id).doc("ops-state");
+        return doc.get().then(function (snap) {
+          if (snap && snap.exists && snap.data() && typeof snap.data().json === "string") {
+            state = parse(snap.data().json);
+            try { localStorage.setItem(KEY, snap.data().json); } catch (e) {}
+            session.whos = [];
+            cloud.doc = doc; cloud.status = "雲端備份：已啟用";
+            render();
+          } else {
+            cloud.doc = doc; cloud.status = "雲端備份：已啟用";
+            save();
+          }
+        });
+      });
+    }).catch(function () { cloud.status = "雲端備份：失敗，只存在這支手機"; });
+  }
+  function localOk() {
+    try { localStorage.setItem("ops-probe", "1"); var ok = localStorage.getItem("ops-probe") === "1"; localStorage.removeItem("ops-probe"); return ok; }
+    catch (e) { return false; }
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function shortDate(v) {
+    if (!v) return "";
+    var p = v.split("-").map(Number);
+    return p[1] + "/" + p[2] + "(" + "日一二三四五六".charAt(new Date(p[0], p[1] - 1, p[2]).getDay()) + ")";
+  }
+  function dateLabel(v) {
+    if (!v) return "";
+    var p = v.split("-").map(Number);
+    return p[1] + "/" + p[2] + " " + WEEK[new Date(p[0], p[1] - 1, p[2]).getDay()];
+  }
+
+  /* 預覽 + 複製（每個功能共用） */
+  function previewHTML(title, btnText) {
+    return '<section><h2>' + title + '</h2><div class="preview" id="pv"></div>' +
+      '<div class="btns"><button class="act primary" id="copy">' + btnText + '</button></div>' +
+      '<div class="status" id="st" role="status"></div></section>';
+  }
+  function wirePreview(root, getText) {
+    var pv = root.querySelector("#pv"), st = root.querySelector("#st");
+    function say(t, warn) { st.textContent = t; st.className = "status" + (warn ? " warn" : ""); }
+    root.querySelector("#copy").addEventListener("click", function () {
+      var text = getText();
+      function ok() { say("已複製，可以貼到 LINE 了"); }
+      function fb() {
+        var t = document.createElement("textarea");
+        t.value = text; t.style.position = "fixed"; t.style.opacity = "0";
+        document.body.appendChild(t); t.select();
+        var done = false;
+        try { done = document.execCommand("copy"); } catch (e) {}
+        document.body.removeChild(t);
+        if (done) ok(); else say("無法自動複製，請長按預覽文字手動複製", true);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, fb);
+      else fb();
+    });
+    return {
+      update: function () { pv.textContent = getText(); say(""); },
+      say: say
+    };
+  }
+
+  /* ============ 功能一：回收公告 ============ */
+  function ensureWhos() {
+    var f = state.recycle, max = Math.max(state.people.length, 1);
+    var c = Math.max(1, Math.min(Number(f.count) || 1, max));
+    f.count = c;
+    var keep = [];
+    (session.whos || []).forEach(function (n) {
+      if (state.people.indexOf(n) >= 0 && keep.indexOf(n) < 0 && keep.length < c) keep.push(n);
+    });
+    state.people.forEach(function (n) {
+      if (keep.length < c && keep.indexOf(n) < 0) keep.push(n);
+    });
+    session.whos = keep;
+  }
+  function rotatedOrder(assigned) {
+    return state.people.filter(function (n) { return assigned.indexOf(n) < 0; }).concat(assigned);
+  }
+  function recycleMessage() {
+    var f = state.recycle;
+    var head = "@All " + dateLabel(session.date) + " " + f.store.trim() + "資材回收 " + f.count + " 台。";
+    if (f.time) head += f.time + " 過後可以回收";
+    head += "\n( " + session.whos.join("、") + " )";
+    var parts = [head];
+    if (state.last) parts.push("上次休假出勤人員：" + state.last);
+    parts.push("這次第一順位：" + state.people.join("、") +
+      " (假日有出勤過的，第一順位會調整到最後一位，以此循環)\n(如果有事情無法出勤，自行麻煩其他同仁協助)");
+    return parts.join("\n\n");
+  }
+
+  function mountRecycle(root) {
+    var f = state.recycle;
+    ensureWhos();
+
+    var maxCount = Math.max(state.people.length, 1), countOpts = "";
+    for (var k = 1; k <= maxCount; k++) countOpts += '<option value="' + k + '">' + k + ' 台</option>';
+
+    root.innerHTML =
+      '<section><h2>回收資料</h2>' +
+        '<div class="row"><div><label class="first" for="date">日期</label><input id="date" type="date"></div>' +
+        '<div><label class="first" for="time">幾點後可回收</label><input id="time" type="time"></div></div>' +
+        '<label for="store">店舖／地點</label><input id="store" type="text" placeholder="例如：高雄茄萣" autocomplete="off">' +
+        '<label for="count">派幾台車</label><select id="count">' + countOpts + '</select>' +
+        '<label>負責人員（每台車派不同人）</label><div id="slots"></div>' +
+        '<p class="hint">預設照順位由前往後派，改選時如果和別台重複，會自動對調。</p>' +
+        '<label for="last">上次休假出勤人員</label><input id="last" type="text" autocomplete="off" placeholder="沒有就留空">' +
+      '</section>' +
+      previewHTML("公告預覽", "複製公告") +
+      '<section><h2>發完公告後</h2>' +
+        '<p class="hint" style="margin:0 0 4px">按下後的新順位：</p><div id="nextOrder" style="font-weight:600"></div>' +
+        '<div class="btns"><button class="act" id="commit" type="button">記錄出勤並輪替</button>' +
+        '<button class="act" id="undo" type="button">復原</button></div>' +
+        '<p class="hint">這次派出去的人會依序移到順位最後面，並成為「上次休假出勤人員」。</p>' +
+      '</section>';
+
+    var pv = wirePreview(root, recycleMessage);
+    var $ = function (q) { return root.querySelector(q); };
+    var slots = $("#slots");
+
+    $("#date").value = session.date;
+    $("#time").value = f.time;
+    $("#store").value = f.store;
+    $("#count").value = String(f.count);
+    $("#last").value = state.last;
+    $("#undo").disabled = !session.prev;
+
+    function renderSlots() {
+      slots.innerHTML = session.whos.map(function (w, i) {
+        return '<div class="tripHead" data-i="' + i + '"><b>第 ' + (i + 1) + ' 台車</b><select class="slot" aria-label="第 ' + (i + 1) + ' 台車負責人">' +
+          state.people.map(function (n) {
+            return '<option value="' + esc(n) + '"' + (n === w ? " selected" : "") + '>' + esc(n) + '</option>';
+          }).join("") + '</select></div>';
+      }).join("");
+    }
+    function renderNext() {
+      $("#nextOrder").textContent = rotatedOrder(session.whos).join("、") || "（尚無人員）";
+    }
+    function refresh() { pv.update(); renderNext(); }
+
+    $("#count").addEventListener("change", function (e) {
+      f.count = Number(e.target.value); save(); ensureWhos(); renderSlots(); refresh();
+    });
+    slots.addEventListener("change", function (e) {
+      if (!e.target.classList.contains("slot")) return;
+      var i = Number(e.target.closest(".tripHead").dataset.i), v = e.target.value;
+      var j = session.whos.indexOf(v);
+      if (j >= 0 && j !== i) session.whos[j] = session.whos[i];
+      session.whos[i] = v;
+      renderSlots(); refresh();
+    });
+    $("#date").addEventListener("input", function (e) { session.date = e.target.value; pv.update(); });
+    $("#time").addEventListener("input", function (e) { f.time = e.target.value; save(); pv.update(); });
+    $("#store").addEventListener("input", function (e) { f.store = e.target.value; save(); pv.update(); });
+    $("#last").addEventListener("input", function (e) { state.last = e.target.value.trim(); save(); pv.update(); });
+
+    var commitBtn = $("#commit"), armed = false, armTimer = null;
+    function disarm() { armed = false; commitBtn.textContent = "記錄出勤並輪替"; commitBtn.classList.remove("primary"); }
+    commitBtn.addEventListener("click", function () {
+      var assigned = session.whos.slice();
+      if (!assigned.length) { pv.say("請先在「人員」加入名單", true); return; }
+      if (!armed) {
+        armed = true;
+        commitBtn.textContent = "再按一次，確認 " + assigned.join("、") + " 出勤";
+        commitBtn.classList.add("primary");
+        clearTimeout(armTimer); armTimer = setTimeout(disarm, 5000);
+        return;
+      }
+      clearTimeout(armTimer);
+      session.prev = clone({ people: state.people, last: state.last });
+      state.people = rotatedOrder(assigned);
+      state.last = assigned.join("、");
+      save();
+      session.whos = [];
+      render();
+      var st = document.querySelector("#st"); if (st) st.textContent = "已記錄，" + assigned.join("、") + " 移到最後面";
+    });
+    $("#undo").addEventListener("click", function () {
+      if (!session.prev) return;
+      state.people = session.prev.people; state.last = session.prev.last; session.prev = null;
+      save(); session.whos = []; render();
+      var st = document.querySelector("#st"); if (st) st.textContent = "已復原";
+    });
+
+    renderSlots(); refresh();
+  }
+
+  /* ============ 功能二：進貨表 ============ */
+  var TYPES = ["板", "籠", "烏龜車", "油托"];
+  var FONT = '"PingFang TC","Noto Sans TC","Microsoft JhengHei",-apple-system,sans-serif';
+
+  function receiveModel() {
+    var r = state.receive;
+    var tong = { board: 0, cage: 0, turtle: 0 }, wai = { board: 0, cage: 0 }, oil = 0;
+    var rows = r.trips.map(function (t, i) {
+      var parts = [];
+      t.items.forEach(function (it) {
+        var n = Number(it.n);
+        if (!(n > 0)) return;
+        if (it.type === "板") { parts.push(n + "板(" + it.wh + ")"); (it.wh === "統倉" ? tong : wai).board += n; }
+        else if (it.type === "籠") { parts.push(n + "籠(" + it.wh + ")"); (it.wh === "統倉" ? tong : wai).cage += n; }
+        else if (it.type === "烏龜車") { parts.push(n + "籠烏龜車"); tong.turtle += n; }
+        else if (it.type === "油托") { parts.push(n + "台油托"); oil += n; }
+      });
+      return { no: i + 1, who: (state.people.indexOf(t.who) >= 0 || findSupport(t.who)) ? t.who : "", parts: parts };
+    });
+    var ts = [], ws = [], tot = [], summary = [];
+    if (tong.board) ts.push(tong.board + "板");
+    if (tong.turtle) ts.push(tong.turtle + "籠烏龜");
+    if (tong.cage) ts.push(tong.cage + "籠");
+    if (wai.board) ws.push(wai.board + "板");
+    if (wai.cage) ws.push(wai.cage + "籠");
+    var tb = tong.board + wai.board, tc = tong.cage + tong.turtle + wai.cage;
+    if (tb) tot.push(tb + "板");
+    if (tc) tot.push(tc + "籠");
+    if (ts.length) summary.push({ label: "統倉", text: ts.join("+") });
+    if (ws.length) summary.push({ label: "外倉", text: ws.join("+") });
+    if (tot.length) summary.push({ label: "", text: "共" + tot.join("+") });
+    var cars = rows.filter(function (x) { return x.parts.length > 0; }).length;
+    if (cars) summary.push({ label: "總出車數", text: cars + "台" });
+    if (oil) summary.push({ label: "油托", text: oil + "台" });
+    var supLines = [], seen = {};
+    r.trips.forEach(function (t) {
+      var m = findSupport(t.who);
+      if (!m) return;
+      var plate = (t.plate || "").trim(), key = m.name + "|" + plate;
+      if (seen[key]) return;
+      seen[key] = 1;
+      supLines.push("支援：" + [m.name, plate, m.phone].filter(Boolean).join("　"));
+    });
+    var noteAll = supLines.concat(r.note.trim() ? [r.note.trim()] : []).join("\n");
+    return { title: (shortDate(session.rdate) + " " + r.place.trim() + "進貨").replace(/^\s+/, ""), startTime: r.startTime, arrive: r.arrive, note: noteAll, rows: rows, summary: summary };
+  }
+  function receiveMessage() {
+    var m = receiveModel(), lines = [m.title];
+    if (m.startTime) lines.push("開始下貨：" + m.startTime);
+    if (m.arrive) lines.push("第一車到店：" + m.arrive);
+    m.rows.forEach(function (r) { lines.push(r.no + " " + (r.who || "?") + "：" + r.parts.join("+")); });
+    if (m.summary.length) {
+      lines.push("");
+      m.summary.forEach(function (x) { lines.push(x.label ? x.label + "：" + x.text : x.text); });
+    }
+    if (m.note) { lines.push(""); lines.push("備註："); lines.push(m.note); }
+    return lines.join("\n");
+  }
+  function wrapParts(ctx, parts, maxW) {
+    var lines = [], cur = "";
+    parts.forEach(function (p) {
+      var t = cur ? cur + "+" + p : p;
+      if (cur && ctx.measureText(t).width > maxW) { lines.push(cur + "+"); cur = p; } else cur = t;
+    });
+    if (cur) lines.push(cur);
+    return lines.length ? lines : [""];
+  }
+  function wrapChars(ctx, text, maxW) {
+    var out = [];
+    String(text).split("\n").forEach(function (para) {
+      var cur = "";
+      for (var i = 0; i < para.length; i++) {
+        if (cur && ctx.measureText(cur + para.charAt(i)).width > maxW) { out.push(cur); cur = para.charAt(i); }
+        else cur += para.charAt(i);
+      }
+      out.push(cur);
+    });
+    return out;
+  }
+  function drawTable(model) {
+    var W = 640, S = 2, c0 = 52, c1 = 92, pad = 12, lh = 28, titleH = 52;
+    var mc = document.createElement("canvas").getContext("2d");
+    mc.font = "20px " + FONT;
+    var tw = W - c0 - c1 - pad * 2;
+    function rowH(n) { return Math.max(40, n * lh + 12); }
+    var rows = model.rows.map(function (r) { return { no: String(r.no), who: r.who || "?", lines: wrapParts(mc, r.parts, tw) }; });
+    var sums = model.summary.map(function (r) { return { label: r.label, lines: wrapParts(mc, [r.text], tw) }; });
+    var infoParts = [];
+    if (model.startTime) infoParts.push("開始下貨 " + model.startTime);
+    if (model.arrive) infoParts.push("第一車到店 " + model.arrive);
+    var infoText = infoParts.join("　　"), infoH = infoText ? 40 : 0;
+    var noteLines = model.note ? wrapChars(mc, model.note, tw) : null;
+    var H = titleH + infoH + 2, gap = sums.length ? 16 : 0;
+    if (noteLines) H += rowH(noteLines.length);
+    rows.forEach(function (r) { H += rowH(r.lines.length); });
+    sums.forEach(function (r) { H += rowH(r.lines.length); });
+    H += gap;
+    var cv = document.createElement("canvas");
+    cv.width = (W + 2) * S; cv.height = (H + 2) * S;
+    var x = cv.getContext("2d");
+    x.scale(S, S);
+    x.fillStyle = "#ffffff"; x.fillRect(0, 0, W + 2, H + 2);
+    x.strokeStyle = "#8a7466"; x.lineWidth = 1; x.textBaseline = "middle";
+    var ox = 1, y = 1;
+    function cell(cx, cy, w, h, fill) {
+      if (fill) { x.fillStyle = fill; x.fillRect(cx, cy, w, h); }
+      x.strokeRect(cx + 0.5, cy + 0.5, w, h);
+    }
+    function text(lines, cx, cy, w, h, align, bold) {
+      x.fillStyle = "#2b2420"; x.font = (bold ? "700 " : "") + "20px " + FONT; x.textAlign = align;
+      var sy = cy + (h - lines.length * lh) / 2 + lh / 2;
+      var tx = align === "center" ? cx + w / 2 : cx + pad;
+      lines.forEach(function (l, i) { x.fillText(l, tx, sy + i * lh); });
+    }
+    cell(ox, y, W, titleH, "#ffe3c4");
+    x.fillStyle = "#2b2420"; x.font = "700 22px " + FONT; x.textAlign = "center";
+    x.fillText(model.title, ox + W / 2, y + titleH / 2);
+    y += titleH;
+    if (infoText) {
+      cell(ox, y, W, infoH, "#fff4e8");
+      x.fillStyle = "#2b2420"; x.font = "20px " + FONT; x.textAlign = "center";
+      x.fillText(infoText, ox + W / 2, y + infoH / 2);
+      y += infoH;
+    }
+    rows.forEach(function (r) {
+      var h = rowH(r.lines.length);
+      cell(ox, y, c0, h); cell(ox + c0, y, c1, h); cell(ox + c0 + c1, y, W - c0 - c1, h);
+      text([r.no], ox, y, c0, h, "center"); text([r.who], ox + c0, y, c1, h, "center");
+      text(r.lines, ox + c0 + c1, y, W - c0 - c1, h, "left");
+      y += h;
+    });
+    y += gap;
+    sums.forEach(function (r) {
+      var h = rowH(r.lines.length);
+      cell(ox, y, c0 + c1, h, "#fff4e8"); cell(ox + c0 + c1, y, W - c0 - c1, h);
+      text([r.label], ox, y, c0 + c1, h, "center", true);
+      text(r.lines, ox + c0 + c1, y, W - c0 - c1, h, "left", !r.label);
+      y += h;
+    });
+    if (noteLines) {
+      var nh = rowH(noteLines.length);
+      cell(ox, y, c0 + c1, nh, "#fff4e8"); cell(ox + c0 + c1, y, W - c0 - c1, nh);
+      text(["備註"], ox, y, c0 + c1, nh, "center", true);
+      text(noteLines, ox + c0 + c1, y, W - c0 - c1, nh, "left");
+      y += nh;
+    }
+    return cv;
+  }
+
+  function mountReceive(root) {
+    var r = state.receive, lastBlob = null, imgTimer = null, armedTrip = -1;
+    root.innerHTML =
+      '<section><h2>進貨資料</h2><div class="row">' +
+        '<div><label class="first" for="rdate">日期</label><input id="rdate" type="date"></div>' +
+        '<div><label class="first" for="rplace">地點</label><input id="rplace" type="text" placeholder="例如：嘉義朴子" autocomplete="off"></div>' +
+      '</div><div class="row">' +
+        '<div><label for="rstart">開始下貨時間</label><input id="rstart" type="time"></div>' +
+        '<div><label for="rarrive">第一車到店</label><input id="rarrive" type="time"></div>' +
+      '</div></section>' +
+      '<section><h2>每趟內容</h2><div id="trips"></div>' +
+        '<div class="btns"><button class="act" id="addTrip" type="button">＋ 新增一趟</button>' +
+        '<button class="act" id="clear" type="button">清空重填</button></div>' +
+        '<p class="hint">新增時會沿用上一趟的品項，只要改負責人和數量。籠烏龜車的單位就是籠（填 2 就是 2 籠烏龜車），算統倉；油托不計入板／籠總數。</p>' +
+      '</section>' +
+      '<section><h2>備註</h2><textarea id="rnote" rows="3" placeholder="例如：路況、特殊狀況（沒有就留空）"></textarea>' +
+        '<p class="hint">支援人員的姓名、車牌、手機會自動放在備註最前面，這裡只要寫其他說明。</p></section>' +
+      previewHTML("文字預覽", "複製文字") +
+      '<section><h2>表格圖片</h2><img id="img" class="tripImg" alt="進貨表">' +
+        '<div class="btns"><button class="act primary" id="share" type="button">分享／存成圖片</button></div>' +
+        '<div class="status" id="st2" role="status"></div>' +
+        '<p class="hint">如果按鈕沒反應，也可以直接截圖上方的圖片。</p></section>';
+
+    var $ = function (q) { return root.querySelector(q); };
+    var tripsEl = $("#trips"), imgEl = $("#img"), st2 = $("#st2");
+    var pv = wirePreview(root, receiveMessage);
+    $("#rdate").value = session.rdate;
+    $("#rplace").value = r.place;
+    $("#rstart").value = r.startTime;
+    $("#rarrive").value = r.arrive;
+    $("#rnote").value = r.note;
+
+    function say2(t, warn) { st2.textContent = t; st2.className = "status" + (warn ? " warn" : ""); }
+    function whoOpts(cur) {
+      function opt(n) { return '<option value="' + esc(n) + '"' + (n === cur ? " selected" : "") + '>' + esc(n) + '</option>'; }
+      var o = '<option value="">選人員</option><optgroup label="固定人員">' + state.people.map(opt).join("") + '</optgroup>';
+      if (state.support.length) o += '<optgroup label="支援人員">' + state.support.map(function (m) { return opt(m.name); }).join("") + '</optgroup>';
+      return o;
+    }
+    function renderTrips() {
+      if (!r.trips.length) { tripsEl.innerHTML = '<p class="hint">還沒有任何一趟，請按下方新增。</p>'; return; }
+      tripsEl.innerHTML = r.trips.map(function (t, ti) {
+        var del = armedTrip === ti
+          ? '<button class="icon delTrip" type="button" aria-label="確定刪除這一趟" style="width:60px;background:var(--warn);color:#fff;border-color:var(--warn)">確定</button>'
+          : '<button class="icon delTrip" type="button" aria-label="刪除這一趟">✕</button>';
+        return '<div class="trip" data-t="' + ti + '"><div class="tripHead"><b>第 ' + (ti + 1) + ' 趟</b>' +
+          '<select class="who" aria-label="負責人員">' + whoOpts(t.who) + '</select>' + del + '</div>' +
+          (findSupport(t.who) ? '<div class="supRow"><input class="plate" type="text" placeholder="車牌" aria-label="車牌" autocomplete="off" value="' + esc(t.plate || "") + '"><span class="phoneTxt">' + (findSupport(t.who).phone ? "手機 " + esc(findSupport(t.who).phone) : "未填手機") + '</span></div>' : "") +
+          t.items.map(function (it, ii) {
+            var hasWh = it.type === "板" || it.type === "籠";
+            return '<div class="item" data-i="' + ii + '">' +
+              '<input class="n" type="number" inputmode="numeric" min="0" aria-label="數量" value="' + esc(it.n) + '">' +
+              '<select class="t" aria-label="品項">' + TYPES.map(function (ty) {
+                return '<option value="' + ty + '"' + (ty === it.type ? " selected" : "") + '>' + (ty === "烏龜車" ? "籠烏龜車" : ty) + '</option>';
+              }).join("") + '</select>' +
+              (hasWh ? '<select class="w" aria-label="倉別"><option' + (it.wh === "統倉" ? " selected" : "") + '>統倉</option><option' + (it.wh === "外倉" ? " selected" : "") + '>外倉</option></select>' : '<span class="w"></span>') +
+              (t.items.length > 1 ? '<button class="icon x" type="button" aria-label="刪除這一項">✕</button>' : '<span class="xs"></span>') +
+            '</div>';
+          }).join("") +
+          '<button class="act addItem" type="button" style="min-height:40px;width:100%">＋ 加品項</button></div>';
+      }).join("");
+    }
+    function renderImage() {
+      var cv = drawTable(receiveModel());
+      imgEl.src = cv.toDataURL("image/png");
+      lastBlob = null;
+      if (cv.toBlob) cv.toBlob(function (b) { lastBlob = b; }, "image/png");
+    }
+    function scheduleImage() { clearTimeout(imgTimer); imgTimer = setTimeout(renderImage, 120); }
+    function changed() { save(); pv.update(); scheduleImage(); }
+
+    tripsEl.addEventListener("input", function (e) {
+      var trEl = e.target.closest(".trip"); if (!trEl) return;
+      if (e.target.classList.contains("plate")) {
+        var tp = r.trips[trEl.dataset.t], sm = findSupport(tp.who);
+        tp.plate = e.target.value;
+        if (sm) sm.plate = e.target.value.trim();
+        changed(); return;
+      }
+      if (!e.target.classList.contains("n")) return;
+      var t = r.trips[trEl.dataset.t], it = t.items[e.target.closest(".item").dataset.i];
+      it.n = e.target.value === "" ? "" : Number(e.target.value);
+      changed();
+    });
+    tripsEl.addEventListener("change", function (e) {
+      var tr = e.target.closest(".trip"); if (!tr) return;
+      var t = r.trips[tr.dataset.t], c = e.target.classList, row = e.target.closest(".item");
+      if (c.contains("who")) {
+        t.who = e.target.value;
+        var sm2 = findSupport(t.who);
+        t.plate = sm2 ? (sm2.plate || "") : "";
+        renderTrips();
+      }
+      else if (row && c.contains("t")) {
+        var it = t.items[row.dataset.i]; it.type = e.target.value;
+        if ((it.type === "板" || it.type === "籠") && !it.wh) it.wh = "外倉";
+        renderTrips();
+      } else if (row && c.contains("w")) { t.items[row.dataset.i].wh = e.target.value; }
+      else return;
+      changed();
+    });
+    tripsEl.addEventListener("click", function (e) {
+      var tr = e.target.closest(".trip"); if (!tr) return;
+      var ti = Number(tr.dataset.t), t = r.trips[ti], c = e.target.classList;
+      if (c.contains("x")) { t.items.splice(Number(e.target.closest(".item").dataset.i), 1); }
+      else if (c.contains("addItem")) {
+        var last = t.items[t.items.length - 1];
+        t.items.push({ n: 1, type: last ? last.type : "板", wh: last && last.wh ? last.wh : "外倉" });
+      } else if (c.contains("delTrip")) {
+        if (armedTrip !== ti) { armedTrip = ti; renderTrips(); return; }
+        r.trips.splice(ti, 1);
+      } else return;
+      armedTrip = -1; renderTrips(); changed();
+    });
+    $("#addTrip").addEventListener("click", function () {
+      var prev = r.trips[r.trips.length - 1];
+      r.trips.push({ who: "", items: prev ? clone(prev.items) : [{ n: 10, type: "板", wh: "外倉" }] });
+      armedTrip = -1; renderTrips(); changed();
+    });
+    var clearBtn = $("#clear"), clearArmed = false, clearTimer = null;
+    clearBtn.addEventListener("click", function () {
+      if (!clearArmed) {
+        clearArmed = true; clearBtn.textContent = "再按一次，確定清空";
+        clearBtn.classList.add("primary");
+        clearTimer = setTimeout(function () { clearArmed = false; clearBtn.textContent = "清空重填"; clearBtn.classList.remove("primary"); }, 5000);
+        return;
+      }
+      clearTimeout(clearTimer); clearArmed = false; clearBtn.textContent = "清空重填"; clearBtn.classList.remove("primary");
+      r.trips = [{ who: "", items: [{ n: 10, type: "板", wh: "外倉" }] }];
+      r.startTime = ""; r.arrive = ""; r.note = "";
+      $("#rstart").value = ""; $("#rarrive").value = ""; $("#rnote").value = "";
+      armedTrip = -1; renderTrips(); changed();
+    });
+    $("#rdate").addEventListener("input", function (e) { session.rdate = e.target.value; pv.update(); scheduleImage(); });
+    $("#rplace").addEventListener("input", function (e) { r.place = e.target.value; changed(); });
+    $("#rstart").addEventListener("input", function (e) { r.startTime = e.target.value; changed(); });
+    $("#rarrive").addEventListener("input", function (e) { r.arrive = e.target.value; changed(); });
+    $("#rnote").addEventListener("input", function (e) { r.note = e.target.value; changed(); });
+    function viaShare() {
+      try {
+        if (lastBlob && typeof File === "function" && navigator.canShare) {
+          var file = new File([lastBlob], "進貨表.png", { type: "image/png" });
+          if (navigator.canShare({ files: [file] })) {
+            navigator.share({ files: [file] }).catch(function () {});
+            return;
+          }
+        }
+      } catch (e) {}
+      say2("這個環境無法直接儲存，請直接截圖上方圖片", true);
+    }
+    $("#share").addEventListener("click", function () {
+      if (!lastBlob) { say2("圖片還在產生中，請再按一次", true); return; }
+      var fname = "進貨表_" + (session.rdate || "").replace(/-/g, "") + ".png";
+      if (window.claude && typeof window.claude.use === "function") {
+        window.claude.use("downloads").then(function (d) {
+          if (!d) { viaShare(); return; }
+          d.save({ filename: fname, data: lastBlob }).then(function () {
+            say2("已送出，可以存到相簿或直接分享到 LINE");
+          }, function (err) {
+            if (err && err.code === "declined") return;
+            viaShare();
+          });
+        }, viaShare);
+      } else { viaShare(); }
+    });
+
+    renderTrips(); pv.update(); renderImage();
+  }
+
+  /* ============ 人員管理（所有功能共用） ============ */
+  function mountPeople(root) {
+    root.innerHTML = '<section><h2>人員名單</h2><div id="list"></div>' +
+      '<label for="newName">新增人員</label>' +
+      '<div class="row"><div><input id="newName" type="text" placeholder="輸入名字" autocomplete="off"></div>' +
+      '<div style="flex:none"><button class="act primary" id="add" type="button" style="min-width:84px">新增</button></div></div>' +
+      '<div class="status" id="st" role="status"></div>' +
+      '<p class="hint">順序就是輪替順位，第一位是下一個輪到的人。新增的人會排在最後。</p>' +
+      '<p class="hint" id="storeStatus"></p></section>' +
+      '<section><h2>支援人員名單</h2><p class="hint" style="margin:0 0 10px">不是常態來的人。進貨選負責人時可以選，姓名、車牌、手機會自動放進備註。車牌會記住最近一次，每次進貨都能修改。</p>' +
+      '<div id="slist"></div>' +
+      '<label for="snName">新增支援人員</label><input id="snName" type="text" placeholder="姓名" autocomplete="off">' +
+      '<div class="row" style="margin-top:8px"><div><input id="snPlate" type="text" placeholder="車牌" autocomplete="off" aria-label="車牌"></div>' +
+      '<div><input id="snPhone" type="tel" inputmode="tel" placeholder="手機" autocomplete="off" aria-label="手機"></div></div>' +
+      '<div class="btns"><button class="act primary" id="sAdd" type="button">新增支援人員</button></div>' +
+      '<div class="status" id="sSt" role="status"></div></section>';
+    root.querySelector("#storeStatus").textContent = "儲存狀態：" + (localOk() ? "手機本機可用" : "手機本機被擋（重開會消失）") + "；" + cloud.status;
+    var list = root.querySelector("#list"), st = root.querySelector("#st"), armedDel = -1;
+    function say(t, warn) { st.textContent = t; st.className = "status" + (warn ? " warn" : ""); }
+
+    function draw() {
+      if (!state.people.length) { list.innerHTML = '<p class="hint">還沒有人員，請在下方新增。</p>'; return; }
+      list.innerHTML = state.people.map(function (n, i) {
+        return '<div class="person" data-i="' + i + '"><span class="name">' + esc(n) +
+          (i === 0 ? '<span class="tag">第一順位</span>' : "") + '</span>' +
+          '<button class="icon up" type="button" aria-label="上移"' + (i === 0 ? " disabled" : "") + '>↑</button>' +
+          '<button class="icon down" type="button" aria-label="下移"' + (i === state.people.length - 1 ? " disabled" : "") + '>↓</button>' +
+          '<button class="icon del" type="button" aria-label="刪除"' + (armedDel === i ? ' style="width:64px;background:var(--warn);color:#fff;border-color:var(--warn)">確定' : '>✕') + '</button></div>';
+      }).join("");
+    }
+    list.addEventListener("click", function (e) {
+      var row = e.target.closest(".person"); if (!row) return;
+      var i = Number(row.dataset.i), c = e.target.classList, p = state.people;
+      if (c.contains("up") && i > 0) { var t = p[i]; p[i] = p[i - 1]; p[i - 1] = t; }
+      else if (c.contains("down") && i < p.length - 1) { var t2 = p[i]; p[i] = p[i + 1]; p[i + 1] = t2; }
+      else if (c.contains("del")) {
+        if (armedDel !== i) { armedDel = i; say("再按一次「確定」移除 " + p[i]); draw(); return; }
+        if (state.last === p[i]) state.last = "";
+        say("已移除 " + p[i]);
+        p.splice(i, 1);
+      } else return;
+      armedDel = -1; save(); draw();
+    });
+    function add() {
+      var inp = root.querySelector("#newName"), name = inp.value.trim();
+      if (!name) { say("請輸入名字", true); return; }
+      if (state.people.indexOf(name) >= 0 || findSupport(name)) { say("「" + name + "」已經在名單裡", true); return; }
+      state.people.push(name); save(); inp.value = ""; say("已新增 " + name); draw();
+    }
+    root.querySelector("#add").addEventListener("click", add);
+    root.querySelector("#newName").addEventListener("keydown", function (e) { if (e.key === "Enter") add(); });
+    draw();
+    mountSupport(root);
+  }
+
+  function mountSupport(root) {
+    var list = root.querySelector("#slist"), st = root.querySelector("#sSt"), armed = -1;
+    function say(t, warn) { st.textContent = t; st.className = "status" + (warn ? " warn" : ""); }
+    function draw() {
+      if (!state.support.length) { list.innerHTML = '<p class="hint">還沒有支援人員，請在下方新增。</p>'; return; }
+      list.innerHTML = state.support.map(function (m, i) {
+        var del = armed === i
+          ? '<button class="icon sdel" type="button" aria-label="確定刪除" style="width:64px;background:var(--warn);color:#fff;border-color:var(--warn)">確定</button>'
+          : '<button class="icon sdel" type="button" aria-label="刪除">✕</button>';
+        return '<div class="supCard" data-i="' + i + '"><div class="tripHead"><input class="sname" type="text" aria-label="姓名" autocomplete="off" value="' + esc(m.name) + '">' + del + '</div>' +
+          '<div class="row"><div><input class="splate" type="text" placeholder="車牌（最近一次）" aria-label="車牌" autocomplete="off" value="' + esc(m.plate) + '"></div>' +
+          '<div><input class="sphone" type="tel" inputmode="tel" placeholder="手機" aria-label="手機" autocomplete="off" value="' + esc(m.phone) + '"></div></div></div>';
+      }).join("");
+    }
+    list.addEventListener("input", function (e) {
+      var card = e.target.closest(".supCard"); if (!card) return;
+      var m = state.support[Number(card.dataset.i)], c = e.target.classList;
+      if (c.contains("splate")) m.plate = e.target.value.trim();
+      else if (c.contains("sphone")) m.phone = e.target.value.trim();
+      else return;
+      save();
+    });
+    list.addEventListener("change", function (e) {
+      if (!e.target.classList.contains("sname")) return;
+      var m = state.support[Number(e.target.closest(".supCard").dataset.i)], v = e.target.value.trim(), old = m.name;
+      if (!v) { e.target.value = old; say("姓名不能空白", true); return; }
+      if (v !== old && (state.people.indexOf(v) >= 0 || findSupport(v))) { e.target.value = old; say("「" + v + "」已經在名單裡", true); return; }
+      state.receive.trips.forEach(function (t) { if (t.who === old) t.who = v; });
+      m.name = v; save(); say("已更新姓名");
+    });
+    list.addEventListener("click", function (e) {
+      if (!e.target.classList.contains("sdel")) return;
+      var i = Number(e.target.closest(".supCard").dataset.i), m = state.support[i];
+      if (armed !== i) { armed = i; say("再按一次「確定」移除 " + m.name); draw(); return; }
+      state.receive.trips.forEach(function (t) { if (t.who === m.name) { t.who = ""; t.plate = ""; } });
+      state.support.splice(i, 1); armed = -1; save(); say("已移除 " + m.name); draw();
+    });
+    root.querySelector("#sAdd").addEventListener("click", function () {
+      var n = root.querySelector("#snName"), pl = root.querySelector("#snPlate"), ph = root.querySelector("#snPhone");
+      var name = n.value.trim();
+      if (!name) { say("請輸入姓名", true); return; }
+      if (state.people.indexOf(name) >= 0 || findSupport(name)) { say("「" + name + "」已經在名單裡", true); return; }
+      state.support.push({ name: name, plate: pl.value.trim(), phone: ph.value.trim() });
+      save(); n.value = ""; pl.value = ""; ph.value = ""; say("已新增 " + name); draw();
+    });
+    draw();
+  }
+
+  /* ============ 功能註冊：之後新增功能只要加一筆 ============ */
+  var MODULES = [
+    { id: "recycle", title: "回收", mount: mountRecycle },
+    { id: "receive", title: "進貨", mount: mountReceive },
+    { id: "people", title: "人員", mount: mountPeople }
+  ];
+
+  var navEl = document.getElementById("nav"), rootEl = document.getElementById("root");
+  function render() {
+    navEl.innerHTML = "";
+    MODULES.forEach(function (m) {
+      var b = document.createElement("button");
+      b.type = "button"; b.textContent = m.title;
+      if (m.id === session.tab) b.setAttribute("aria-current", "page");
+      b.addEventListener("click", function () { session.tab = m.id; render(); window.scrollTo(0, 0); });
+      navEl.appendChild(b);
+    });
+    var cur = MODULES.filter(function (m) { return m.id === session.tab; })[0];
+    cur.mount(rootEl);
+  }
+  render();
+  initCloud();
+})();
+</script>
+</body>
+</html>
+
+</body></html>
