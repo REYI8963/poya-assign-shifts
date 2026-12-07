@@ -1,4 +1,3 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -112,12 +111,12 @@ span.xs { flex: none; width: 40px; }
   var DEFAULTS = {
     people: ["世昌","憶擇","勇德","哲維","晴益","勝忠"],  // 順序 = 輪替順位
     last: "",                                          // 上次休假出勤人員
-    support: [],                                       // 支援人員：{name, plate, phone}
+    support: [], ts: 0,                                       // 支援人員：{name, plate, phone}
     recycle: { time: "18:00", store: "", count: 1 },
-    receive: { place: "", startTime: "", arrive: "", note: "", trips: [{ who: "", items: [{ n: 10, type: "板", wh: "外倉" }] }] }
+    receive: { place: "", date: "", startTime: "", arrive: "", note: "", trips: [{ who: "", items: [{ n: 10, type: "板", wh: "外倉" }] }] }
   };
   var state = load();
-  var session = { tab: "recycle", date: todayStr(), rdate: todayStr(), whos: [], prev: null };
+  var session = { tab: "recycle", date: todayStr(), rdate: state.receive.date || todayStr(), whos: [], prev: null };
 
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function findSupport(name) {
@@ -137,6 +136,7 @@ span.xs { flex: none; width: 40px; }
         var p = JSON.parse(raw);
         if (p && Array.isArray(p.people)) s.people = p.people;
         if (p && typeof p.last === "string") s.last = p.last;
+        if (p) s.ts = Number(p.ts) || 1;
         if (p && Array.isArray(p.support)) {
           s.support = p.support.filter(function (m) { return m && typeof m.name === "string" && m.name; }).map(function (m) {
             return { name: m.name, plate: typeof m.plate === "string" ? m.plate : "", phone: typeof m.phone === "string" ? m.phone : "" };
@@ -149,6 +149,7 @@ span.xs { flex: none; width: 40px; }
         }
         if (p && p.receive) {
           if (typeof p.receive.place === "string") s.receive.place = p.receive.place;
+          if (typeof p.receive.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(p.receive.date)) s.receive.date = p.receive.date;
           ["startTime", "arrive", "note"].forEach(function (k) {
             if (typeof p.receive[k] === "string") s.receive[k] = p.receive[k];
           });
@@ -165,40 +166,61 @@ span.xs { flex: none; width: 40px; }
     } catch (e) {}
     return s;
   }
-  var cloud = { doc: null, timer: null, status: "雲端備份：檢查中" };
+  var cloud = { doc: null, timer: null, pending: null, status: "雲端備份：檢查中" };
+  function storageText() {
+    return "資料保存：" + (localOk() ? "手機本機可用" : "手機本機被擋（關掉後會消失）") + "；" + cloud.status;
+  }
+  function setCloudStatus(t) {
+    cloud.status = t;
+    ["saveStatus", "storeStatus"].forEach(function (id) {
+      var el = document.getElementById(id); if (el) el.textContent = storageText();
+    });
+  }
+  function pushCloud() {
+    if (!cloud.doc || cloud.pending == null) return;
+    var json = cloud.pending; cloud.pending = null; clearTimeout(cloud.timer);
+    cloud.doc.set({ json: json, savedAt: new Date().toISOString() }).then(function () {
+      setCloudStatus("雲端備份：已啟用");
+    }, function () { setCloudStatus("雲端備份：寫入失敗（只存在這支手機）"); });
+  }
   function save() {
+    state.ts = Date.now();
     var json = JSON.stringify(state);
     try { localStorage.setItem(KEY, json); } catch (e) {}
     if (cloud.doc) {
-      clearTimeout(cloud.timer);
-      cloud.timer = setTimeout(function () {
-        cloud.doc.set({ json: json, savedAt: new Date().toISOString() }).catch(function () {});
-      }, 600);
+      cloud.pending = json; clearTimeout(cloud.timer);
+      cloud.timer = setTimeout(pushCloud, 600);
     }
   }
-  /* 雲端備份：換手機、清快取也不會掉資料（只存這個人自己的，別人看不到） */
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") pushCloud(); });
+  window.addEventListener("pagehide", pushCloud);
+  /* 雲端備份：換手機、清快取也不會掉資料（只存這個人自己的，別人看不到）。以較新的那份為準。 */
   function initCloud() {
-    if (!window.claude || typeof window.claude.use !== "function") { cloud.status = "雲端備份：此環境不支援"; return; }
+    if (!window.claude || typeof window.claude.use !== "function") { setCloudStatus("雲端備份：此環境不支援"); return; }
     Promise.all([window.claude.use("db"), window.claude.use("user")]).then(function (r) {
       var db = r[0], user = r[1];
-      if (!db || !user || typeof user.id !== "function") { cloud.status = "雲端備份：未啟用（可能沒有登入 claude.ai）"; return; }
+      if (!db || !user || typeof user.id !== "function") { setCloudStatus("雲端備份：未啟用（可能沒有登入 claude.ai）"); return; }
       return user.id().then(function (id) {
-        if (!id) { cloud.status = "雲端備份：未啟用（沒有取得帳號）"; return; }
+        if (!id) { setCloudStatus("雲端備份：未啟用（沒有取得帳號）"); return; }
         var doc = db.collection("data/users/" + id).doc("ops-state");
         return doc.get().then(function (snap) {
-          if (snap && snap.exists && snap.data() && typeof snap.data().json === "string") {
-            state = parse(snap.data().json);
-            try { localStorage.setItem(KEY, snap.data().json); } catch (e) {}
+          var cj = snap && snap.exists && snap.data() ? snap.data().json : null;
+          var remote = typeof cj === "string" ? parse(cj) : null;
+          cloud.doc = doc;
+          if (remote && remote.ts > (state.ts || 0)) {
+            state = remote;
+            try { localStorage.setItem(KEY, cj); } catch (e) {}
             session.whos = [];
-            cloud.doc = doc; cloud.status = "雲端備份：已啟用";
+            session.rdate = state.receive.date || session.rdate;
+            setCloudStatus("雲端備份：已啟用（已讀回雲端資料）");
             render();
           } else {
-            cloud.doc = doc; cloud.status = "雲端備份：已啟用";
-            save();
+            setCloudStatus("雲端備份：已啟用");
+            if (state.ts) { cloud.pending = JSON.stringify(state); pushCloud(); }
           }
         });
       });
-    }).catch(function () { cloud.status = "雲端備份：失敗，只存在這支手機"; });
+    }).catch(function () { setCloudStatus("雲端備份：失敗，只存在這支手機"); });
   }
   function localOk() {
     try { localStorage.setItem("ops-probe", "1"); var ok = localStorage.getItem("ops-probe") === "1"; localStorage.removeItem("ops-probe"); return ok; }
@@ -421,10 +443,10 @@ span.xs { flex: none; width: 40px; }
       var plate = (t.plate || "").trim(), key = m.name + "|" + plate;
       if (seen[key]) return;
       seen[key] = 1;
-      supLines.push("支援：" + [m.name, plate, m.phone].filter(Boolean).join("　"));
+      supLines.push({ name: m.name, plate: plate, phone: m.phone || "" });
     });
-    var noteAll = supLines.concat(r.note.trim() ? [r.note.trim()] : []).join("\n");
-    return { title: (shortDate(session.rdate) + " " + r.place.trim() + "進貨").replace(/^\s+/, ""), startTime: r.startTime, arrive: r.arrive, note: noteAll, rows: rows, summary: summary };
+    var noteAll = r.note.trim();
+    return { title: (shortDate(session.rdate) + " " + r.place.trim() + "進貨").replace(/^\s+/, ""), startTime: r.startTime, arrive: r.arrive, note: noteAll, sup: supLines, rows: rows, summary: summary };
   }
   function receiveMessage() {
     var m = receiveModel(), lines = [m.title];
@@ -435,7 +457,18 @@ span.xs { flex: none; width: 40px; }
       lines.push("");
       m.summary.forEach(function (x) { lines.push(x.label ? x.label + "：" + x.text : x.text); });
     }
-    if (m.note) { lines.push(""); lines.push("備註："); lines.push(m.note); }
+    if (m.sup.length || m.note) {
+      lines.push(""); lines.push("備註：");
+      if (m.sup.length) {
+        lines.push("支援人員（姓名／車牌／手機）");
+        var nw = Math.max.apply(null, m.sup.map(function (x) { return x.name.length; }));
+        m.sup.forEach(function (x) {
+          var nm = x.name; while (nm.length < nw) nm += "　";
+          lines.push([nm, x.plate, x.phone].filter(Boolean).join(" "));
+        });
+      }
+      if (m.note) lines.push(m.note);
+    }
     return lines.join("\n");
   }
   function wrapParts(ctx, parts, maxW) {
@@ -471,9 +504,23 @@ span.xs { flex: none; width: 40px; }
     if (model.startTime) infoParts.push("開始下貨 " + model.startTime);
     if (model.arrive) infoParts.push("第一車到店 " + model.arrive);
     var infoText = infoParts.join("　　"), infoH = infoText ? 40 : 0;
-    var noteLines = model.note ? wrapChars(mc, model.note, tw) : null;
+    var noteLines = model.note ? wrapChars(mc, model.note, tw) : [];
+    var supRows = model.sup || [];
+    var supOff = supRows.length ? supRows.length + 1 : 0;
+    var noteCount = supOff + noteLines.length;
+    var wN = 0, wP = 0, wH = 0, cg = 24;
+    if (supRows.length) {
+      mc.font = "20px " + FONT;
+      supRows.forEach(function (m) {
+        wN = Math.max(wN, mc.measureText(m.name).width);
+        wP = Math.max(wP, mc.measureText(m.plate).width);
+        wH = Math.max(wH, mc.measureText(m.phone).width);
+      });
+      wN = Math.max(wN, mc.measureText("姓名").width); wP = Math.max(wP, mc.measureText("車牌").width); wH = Math.max(wH, mc.measureText("手機").width);
+      cg = Math.max(10, Math.min(28, (tw - wN - wP - wH) / 2));
+    }
     var H = titleH + infoH + 2, gap = sums.length ? 16 : 0;
-    if (noteLines) H += rowH(noteLines.length);
+    if (noteCount) H += rowH(noteCount);
     rows.forEach(function (r) { H += rowH(r.lines.length); });
     sums.forEach(function (r) { H += rowH(r.lines.length); });
     H += gap;
@@ -519,11 +566,24 @@ span.xs { flex: none; width: 40px; }
       text(r.lines, ox + c0 + c1, y, W - c0 - c1, h, "left", !r.label);
       y += h;
     });
-    if (noteLines) {
-      var nh = rowH(noteLines.length);
+    if (noteCount) {
+      var nh = rowH(noteCount);
       cell(ox, y, c0 + c1, nh, "#fff4e8"); cell(ox + c0 + c1, y, W - c0 - c1, nh);
       text(["備註"], ox, y, c0 + c1, nh, "center", true);
-      text(noteLines, ox + c0 + c1, y, W - c0 - c1, nh, "left");
+      var nx = ox + c0 + c1 + pad, ny = y + (nh - noteCount * lh) / 2 + lh / 2;
+      x.textAlign = "left";
+      if (supRows.length) {
+        var x2 = nx + wN + cg, x3 = x2 + wP + cg;
+        x.fillStyle = "#8a7466"; x.font = "700 18px " + FONT;
+        x.fillText("姓名", nx, ny); x.fillText("車牌", x2, ny); x.fillText("手機", x3, ny);
+        x.fillStyle = "#2b2420"; x.font = "20px " + FONT;
+        supRows.forEach(function (m, k) {
+          var yy = ny + (k + 1) * lh;
+          x.fillText(m.name, nx, yy); x.fillText(m.plate, x2, yy); x.fillText(m.phone, x3, yy);
+        });
+      }
+      x.fillStyle = "#2b2420"; x.font = "20px " + FONT;
+      noteLines.forEach(function (l, k) { x.fillText(l, nx, ny + (supOff + k) * lh); });
       y += nh;
     }
     return cv;
@@ -538,10 +598,13 @@ span.xs { flex: none; width: 40px; }
       '</div><div class="row">' +
         '<div><label for="rstart">開始下貨時間</label><input id="rstart" type="time"></div>' +
         '<div><label for="rarrive">第一車到店</label><input id="rarrive" type="time"></div>' +
-      '</div></section>' +
+      '</div>' +
+        '<div class="btns"><button class="act" id="clearAll" type="button">清空進貨資料</button></div>' +
+        '<div class="status" id="stClear" role="status"></div>' +
+        '<p class="hint">清空只會刪掉進貨這一頁的資料（日期、地點、時間、每趟內容、備註）。人員名單和支援人員都不會動。</p>' +
+        '<p class="hint" id="saveStatus"></p></section>' +
       '<section><h2>每趟內容</h2><div id="trips"></div>' +
-        '<div class="btns"><button class="act" id="addTrip" type="button">＋ 新增一趟</button>' +
-        '<button class="act" id="clear" type="button">清空重填</button></div>' +
+        '<div class="btns"><button class="act" id="addTrip" type="button">＋ 新增一趟</button></div>' +
         '<p class="hint">新增時會沿用上一趟的品項，只要改負責人和數量。籠烏龜車的單位就是籠（填 2 就是 2 籠烏龜車），算統倉；油托不計入板／籠總數。</p>' +
       '</section>' +
       '<section><h2>備註</h2><textarea id="rnote" rows="3" placeholder="例如：路況、特殊狀況（沒有就留空）"></textarea>' +
@@ -560,6 +623,7 @@ span.xs { flex: none; width: 40px; }
     $("#rstart").value = r.startTime;
     $("#rarrive").value = r.arrive;
     $("#rnote").value = r.note;
+    $("#saveStatus").textContent = storageText();
 
     function say2(t, warn) { st2.textContent = t; st2.className = "status" + (warn ? " warn" : ""); }
     function whoOpts(cur) {
@@ -648,21 +712,22 @@ span.xs { flex: none; width: 40px; }
       r.trips.push({ who: "", items: prev ? clone(prev.items) : [{ n: 10, type: "板", wh: "外倉" }] });
       armedTrip = -1; renderTrips(); changed();
     });
-    var clearBtn = $("#clear"), clearArmed = false, clearTimer = null;
+    var clearBtn = $("#clearAll"), clearArmed = false, clearTimer = null, CLEAR_LABEL = "清空進貨資料";
     clearBtn.addEventListener("click", function () {
       if (!clearArmed) {
         clearArmed = true; clearBtn.textContent = "再按一次，確定清空";
         clearBtn.classList.add("primary");
-        clearTimer = setTimeout(function () { clearArmed = false; clearBtn.textContent = "清空重填"; clearBtn.classList.remove("primary"); }, 5000);
+        clearTimer = setTimeout(function () { clearArmed = false; clearBtn.textContent = CLEAR_LABEL; clearBtn.classList.remove("primary"); }, 5000);
         return;
       }
-      clearTimeout(clearTimer); clearArmed = false; clearBtn.textContent = "清空重填"; clearBtn.classList.remove("primary");
-      r.trips = [{ who: "", items: [{ n: 10, type: "板", wh: "外倉" }] }];
-      r.startTime = ""; r.arrive = ""; r.note = "";
-      $("#rstart").value = ""; $("#rarrive").value = ""; $("#rnote").value = "";
-      armedTrip = -1; renderTrips(); changed();
+      clearTimeout(clearTimer);
+      state.receive = { place: "", date: "", startTime: "", arrive: "", note: "", trips: [{ who: "", plate: "", items: [{ n: 10, type: "板", wh: "外倉" }] }] };
+      session.rdate = todayStr();
+      save();
+      render();
+      var sc = document.querySelector("#stClear"); if (sc) sc.textContent = "已清空進貨資料，人員名單沒有動";
     });
-    $("#rdate").addEventListener("input", function (e) { session.rdate = e.target.value; pv.update(); scheduleImage(); });
+    $("#rdate").addEventListener("input", function (e) { session.rdate = e.target.value; r.date = e.target.value; save(); pv.update(); scheduleImage(); });
     $("#rplace").addEventListener("input", function (e) { r.place = e.target.value; changed(); });
     $("#rstart").addEventListener("input", function (e) { r.startTime = e.target.value; changed(); });
     $("#rarrive").addEventListener("input", function (e) { r.arrive = e.target.value; changed(); });
@@ -713,8 +778,12 @@ span.xs { flex: none; width: 40px; }
       '<div class="row" style="margin-top:8px"><div><input id="snPlate" type="text" placeholder="車牌" autocomplete="off" aria-label="車牌"></div>' +
       '<div><input id="snPhone" type="tel" inputmode="tel" placeholder="手機" autocomplete="off" aria-label="手機"></div></div>' +
       '<div class="btns"><button class="act primary" id="sAdd" type="button">新增支援人員</button></div>' +
-      '<div class="status" id="sSt" role="status"></div></section>';
-    root.querySelector("#storeStatus").textContent = "儲存狀態：" + (localOk() ? "手機本機可用" : "手機本機被擋（重開會消失）") + "；" + cloud.status;
+      '<div class="status" id="sSt" role="status"></div></section>' +
+      '<section><h2>資料備份</h2><p class="hint" style="margin:0 0 10px">換手機、或資料不見時用。按「產生備份文字」會把所有資料變成一段文字，自己存在備忘錄；要還原時貼回下面的框，再按「從文字還原」。</p>' +
+      '<textarea id="bk" rows="3" placeholder="備份文字會出現在這裡，要還原就把文字貼在這裡" aria-label="備份文字"></textarea>' +
+      '<div class="btns"><button class="act" id="bkMake" type="button">產生備份文字</button><button class="act" id="bkRestore" type="button">從文字還原</button></div>' +
+      '<div class="status" id="bkSt" role="status"></div></section>';
+    root.querySelector("#storeStatus").textContent = storageText();
     var list = root.querySelector("#list"), st = root.querySelector("#st"), armedDel = -1;
     function say(t, warn) { st.textContent = t; st.className = "status" + (warn ? " warn" : ""); }
 
@@ -751,6 +820,31 @@ span.xs { flex: none; width: 40px; }
     root.querySelector("#newName").addEventListener("keydown", function (e) { if (e.key === "Enter") add(); });
     draw();
     mountSupport(root);
+    mountBackup(root);
+  }
+
+  function mountBackup(root) {
+    var ta = root.querySelector("#bk"), st = root.querySelector("#bkSt"), btn = root.querySelector("#bkRestore"), armed = false, tm = null;
+    function say(t, warn) { st.textContent = t; st.className = "status" + (warn ? " warn" : ""); }
+    function disarm() { armed = false; btn.textContent = "從文字還原"; btn.classList.remove("primary"); }
+    root.querySelector("#bkMake").addEventListener("click", function () {
+      ta.value = JSON.stringify(state); ta.focus(); ta.select();
+      function done(ok) { say(ok ? "已產生並複製，請貼到備忘錄保存" : "已產生，請長按文字全選後複製，貼到備忘錄保存"); }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(function () { done(true); }, function () { done(false); });
+      else { var ok = false; try { ok = document.execCommand("copy"); } catch (e) {} done(ok); }
+    });
+    btn.addEventListener("click", function () {
+      var txt = ta.value.trim(), obj = null;
+      try { obj = JSON.parse(txt); } catch (e) {}
+      if (!obj || !Array.isArray(obj.people)) { say("這不是有效的備份文字", true); return; }
+      if (!armed) {
+        armed = true; btn.textContent = "再按一次，確定還原（會覆蓋目前資料）"; btn.classList.add("primary");
+        clearTimeout(tm); tm = setTimeout(disarm, 5000); return;
+      }
+      clearTimeout(tm);
+      state = parse(txt); save(); session.whos = []; session.rdate = state.receive.date || todayStr(); render();
+      var el = document.querySelector("#bkSt"); if (el) el.textContent = "已還原";
+    });
   }
 
   function mountSupport(root) {
@@ -827,5 +921,3 @@ span.xs { flex: none; width: 40px; }
 </script>
 </body>
 </html>
-
-</body></html>
